@@ -1,1 +1,1 @@
-FROM maven:3.6.3-openjdk-8
+FROM maven:3.9.8-eclipse-temurin-8

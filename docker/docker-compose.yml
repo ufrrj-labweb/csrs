@@ -1,26 +1,47 @@
-version: '3.8'
-
+#csrs/docker/docker-compose.yml
 services:
-  cspostgres:
-    image: postgres:9.5
-    deploy:
-      resources:
-        limits:
-          cpus: "0.15"
-          memory: 1024M
-    container_name: cspostgres
-    # restart: always
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: campsocialdb
-      PGDATA: /var/lib/postgresql/data/pgdata
-    volumes:
-    - cspostgres-data:/var/lib/postgresql/data
+  # cspostgres:
+  #   image: postgres:9.5
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: "0.15"
+  #         memory: 1024M
+  #   container_name: cspostgres
+  #   # restart: always
+  #   environment:
+  #     POSTGRES_USER: postgres
+  #     POSTGRES_PASSWORD: postgres
+  #     POSTGRES_DB: campsocialdb
+  #     PGDATA: /var/lib/postgresql/data/pgdata
+  #   volumes:
+  #   - cspostgres-data:/var/lib/postgresql/data
+  #   ports:
+  #   - 5432:5432
+  #   networks:
+  #     - csnetwork
+
+  csrs:
+    container_name: csrs-server
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
     ports:
-    - 5432:5432
+      - "8082:8082" # Porta da aplicação
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://cspostgres:5432/campsocialdb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+    volumes:
+      - ../:/app
+      - mvn_deps:/root/.m2
+      - ../logs:/var/log/containers
+    command:
+      - mvn spring-boot:run
+    depends_on:
+      - cspostgres
     networks:
-      - csnetwork
+      - cidade-social-net
 
   cslogstash:
     image: docker.elastic.co/logstash/logstash:7.12.0
@@ -40,10 +61,12 @@ services:
     ports:
       - "5044:5044"
     networks:
-      - csnetwork
+      - cidade-social-net
     depends_on:
-      - cselastic
-      - cspostgres
+      cselastic:
+        condition: service_healthy
+      cspostgres:
+        condition: service_healthy
 
   cselastic: 
     image: docker.elastic.co/elasticsearch/elasticsearch:7.12.0
@@ -62,24 +85,29 @@ services:
     ports:
       - "9200:9200"
     networks:
-      - csnetwork
+      - cidade-social-net
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -s http://localhost:9200 | grep -q 'You know, for Search'" ]
+      interval: 3600s
+      timeout: 5s
+      retries: 10
   
-  cskibana:
-    image: docker.elastic.co/kibana/kibana:7.12.0
-    deploy:
-      resources:
-        limits:
-          cpus: "0.15"
-          memory: 2048M
-    container_name: cskibana
-    # restart: always
-    environment:
-      SERVER_NAME: kibana
-      ELASTICSEARCH_HOSTS: http://cselastic:9200
-    ports:
-      - "5601:5601"
-    networks:
-      - csnetwork
+  # cskibana:
+  #   image: docker.elastic.co/kibana/kibana:7.12.0
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: "0.15"
+  #         memory: 2048M
+  #   container_name: cskibana
+  #   # restart: always
+  #   environment:
+  #     SERVER_NAME: kibana
+  #     ELASTICSEARCH_HOSTS: http://cselastic:9200
+  #   ports:
+  #     - "5601:5601"
+  #   networks:
+  #     - csnetwork
 
 volumes:
   elastic-data:
@@ -87,5 +115,7 @@ volumes:
   cspostgres-data:
     driver: local
 
-networks:
-  csnetwork:
+#networks:
+#  cidade-social-net:
+#    # Garante que esta rede seja a mesma definida no seu arquivo principal.
+#    external: true

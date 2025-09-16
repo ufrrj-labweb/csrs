@@ -5,6 +5,9 @@ logging.level:
     data: info
     data.elasticsearch: info
 
+server:
+  port: 8082
+
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/campsocialdb
