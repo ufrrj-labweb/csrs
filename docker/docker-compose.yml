@@ -29,17 +29,16 @@ services:
     ports:
       - "8082:8082" # Porta da aplicação
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://cspostgres:5432/campsocialdb
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://cspostgres2:5432/campsocialdb
       - SPRING_DATASOURCE_USERNAME=postgres
       - SPRING_DATASOURCE_PASSWORD=postgres
     volumes:
       - ../:/app
       - mvn_deps:/root/.m2
       - ../logs:/var/log/containers
-    command:
-      - mvn spring-boot:run
+    command: mvn spring-boot:run
     depends_on:
-      - cspostgres
+      - cspostgres2
     networks:
       - cidade-social-net
 
@@ -65,7 +64,7 @@ services:
     depends_on:
       cselastic:
         condition: service_healthy
-      cspostgres:
+      cspostgres2:
         condition: service_healthy
 
   cselastic: 
@@ -112,7 +111,7 @@ services:
 volumes:
   elastic-data:
     driver: local
-  cspostgres-data:
+  cspostgres2-data:
     driver: local
 
 #networks:
